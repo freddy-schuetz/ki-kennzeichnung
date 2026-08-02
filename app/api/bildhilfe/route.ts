@@ -45,7 +45,7 @@ const AUFGABE: Record<Feld, { frage: string; schema: Record<string, unknown> }> 
         begruendung: {
           type: "string",
           description:
-            "Ein bis zwei Saetze in einfachem Deutsch, woran man das sieht. Keine Rechtsbegriffe, kein Urteil.",
+            "Ein bis zwei Sätze in einfachem Deutsch, woran man das sieht. Keine Rechtsbegriffe, kein Urteil.",
         },
       },
       required: ["wert", "begruendung"],
@@ -63,15 +63,15 @@ const AUFGABE: Record<Feld, { frage: string; schema: Record<string, unknown> }> 
           type: "string",
           enum: ["sache-oder-raum", "person", "ort-landschaft", "unmoeglich"],
           description:
-            "sache-oder-raum: ein Ding, ein Innenraum, ein Gebaeude, ein Gericht, ein Produkt. " +
+            "sache-oder-raum: ein Ding, ein Innenraum, ein Gebäude, ein Gericht, ein Produkt. " +
             "person: ein Mensch steht im Mittelpunkt. " +
-            "ort-landschaft: eine Landschaft oder Ortsstimmung ohne bestimmtes Gebaeude im Mittelpunkt. " +
+            "ort-landschaft: eine Landschaft oder Ortsstimmung ohne bestimmtes Gebäude im Mittelpunkt. " +
             "unmoeglich: etwas, das es so nicht geben kann.",
         },
         begruendung: {
           type: "string",
           description:
-            "Ein bis zwei Saetze in einfachem Deutsch, was zu sehen ist. Keine Rechtsbegriffe, kein Urteil.",
+            "Ein bis zwei Sätze in einfachem Deutsch, was zu sehen ist. Keine Rechtsbegriffe, kein Urteil.",
         },
       },
       required: ["wert", "begruendung"],
@@ -114,10 +114,36 @@ function istUnzeichen(nr: number): boolean {
   return (nr < 32 && nr !== 10) || nr === 127 || nr === ERSATZZEICHEN;
 }
 
+/**
+ * Doppelt kodiertes UTF-8: Aus „gleichmäßigen" wird „gleichmÃ¤ÃŸigen", weil die
+ * UTF-8-Bytes des Umlauts einzeln als Latin-1-Zeichen gelesen wurden. Das laesst
+ * sich verlustfrei zurueckrechnen — anders als die Steuerzeichen-Variante, bei
+ * der Zeichen wirklich verlorengehen.
+ */
+function hatMojibake(text: string): boolean {
+  for (let i = 0; i < text.length - 1; i++) {
+    const vorn = text.charCodeAt(i);
+    const hinten = text.charCodeAt(i + 1);
+    // U+00C3 bzw. U+00C2 gefolgt von einem Fortsetzungsbyte-Zeichen: genau das
+    // Muster, das entsteht, wenn UTF-8-Bytes einzeln als Latin-1 gelesen wurden.
+    if ((vorn === 0xc3 || vorn === 0xc2) && hinten >= 0x80 && hinten <= 0xbf) return true;
+  }
+  return false;
+}
+
+function repariereMojibake(text: string): string {
+  if (!hatMojibake(text)) return text;
+  const versuch = Buffer.from(text, "latin1").toString("utf8");
+  // Nur uebernehmen, wenn die Rueckrechnung sauber aufgeht.
+  return [...versuch].some((z) => z.codePointAt(0) === ERSATZZEICHEN) ? text : versuch;
+}
+
 function textIstBeschaedigt(text: string): boolean {
   for (const zeichen of text) {
     if (istUnzeichen(zeichen.codePointAt(0) ?? 0)) return true;
   }
+  // Uebrig gebliebene Doppelkodierung — die Reparatur ist gescheitert.
+  if (hatMojibake(text)) return true;
   // Ein Zeilenumbruch mitten im Wort — der Fliesstext hat keine.
   return ZEILE_IM_WORT.test(text);
 }
@@ -169,7 +195,7 @@ async function frageModell(
 
   try {
     const roh = JSON.parse(block.text) as { wert: boolean | string; begruendung?: unknown };
-    return { befund: { wert: roh.wert, begruendung: saeubere(roh.begruendung) } };
+    return { befund: { wert: roh.wert, begruendung: saeubere(repariereMojibake(String(roh.begruendung ?? ""))) } };
   } catch {
     return {};
   }
