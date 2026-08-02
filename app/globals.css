@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------- Design-Token
+   Ruhig und sachlich. Wer wegen einer Rechtspflicht herkommt, soll nicht das
+   Gefuehl haben, dass ihm etwas verkauft wird. Deshalb: viel Weissraum, eine
+   Tinte, gedeckte Statusfarben — kein Signalrot, keine Ampeloptik. */
+@theme {
+  --font-display: var(--schrift-display), ui-serif, Georgia, serif;
+  --font-sans: var(--schrift-text), ui-sans-serif, system-ui, sans-serif;
+
+  --color-tinte: #17181c;
+  --color-tinte-weich: #4d5158;
+  --color-tinte-zart: #82868e;
+  --color-flaeche: #faf9f7;
+  --color-karte: #ffffff;
+  --color-linie: #e4e2dd;
+  --color-linie-stark: #cfccc5;
+
+  /* Status. Bewusst entsaettigt — die Aussage steht im Text, nicht in der Farbe. */
+  --color-pflicht: #a3442f;
+  --color-pflicht-weich: #fbf0ed;
+  --color-gelockert: #8a6a1f;
+  --color-gelockert-weich: #fbf5e8;
+  --color-strittig: #5a5270;
+  --color-strittig-weich: #f2f1f7;
+  --color-keine: #2f6b4f;
+  --color-keine-weich: #edf5f0;
+
+  --radius-karte: 1.25rem;
+}
+
+@layer base {
+  body {
+    background: var(--color-flaeche);
+    color: var(--color-tinte);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  ::selection {
+    background: var(--color-tinte);
+    color: var(--color-flaeche);
+  }
+  /* Sichtbarer Fokus ist hier nicht Kosmetik: Das Werkzeug muss vollstaendig
+     mit der Tastatur bedienbar sein. */
+  :focus-visible {
+    outline: 3px solid var(--color-tinte);
+    outline-offset: 3px;
+    border-radius: 8px;
+  }
+}
+
+@layer components {
+  .karte {
+    background: var(--color-karte);
+    border: 1px solid var(--color-linie);
+    border-radius: var(--radius-karte);
+  }
+
+  /* Antwortflaechen: gross, ruhig, mit klarer Trefferflaeche. Eine Antwort
+     anzuklicken darf kein Zielen erfordern — auch nicht auf dem Handy. */
+  .antwort {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: var(--color-karte);
+    border: 1px solid var(--color-linie);
+    border-radius: 1rem;
+    padding: 1.15rem 1.25rem;
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease,
+      transform 0.12s ease;
+  }
+  .antwort:hover {
+    border-color: var(--color-tinte);
+    background: #fff;
+  }
+  .antwort:active {
+    transform: translateY(1px);
+  }
+
+  .sr-nur {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .nicht-drucken {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+}
