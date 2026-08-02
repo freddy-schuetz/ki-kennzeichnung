@@ -131,23 +131,16 @@ function hatMojibake(text: string): boolean {
   return false;
 }
 
-function repariereMojibake(text: string): string {
-  if (!hatMojibake(text)) return text;
-  const versuch = Buffer.from(text, "latin1").toString("utf8");
-  // Nur uebernehmen, wenn die Rueckrechnung sauber aufgeht.
-  return [...versuch].some((z) => z.codePointAt(0) === ERSATZZEICHEN) ? text : versuch;
-}
-
 function textIstBeschaedigt(text: string): boolean {
   for (const zeichen of text) {
     if (istUnzeichen(zeichen.codePointAt(0) ?? 0)) return true;
   }
-  // Uebrig gebliebene Doppelkodierung — die Reparatur ist gescheitert.
   if (hatMojibake(text)) return true;
   // Ein Zeilenumbruch mitten im Wort — der Fliesstext hat keine.
   return ZEILE_IM_WORT.test(text);
 }
 
+/** Macht aus Steuerzeichen Leerraum, damit nichts Unsichtbares ausgeliefert wird. */
 function saeubere(text: unknown): string {
   if (typeof text !== "string") return "";
   let raus = "";
@@ -168,7 +161,7 @@ async function frageModell(
   aufgabe: (typeof AUFGABE)[Feld],
   medientyp: "image/jpeg" | "image/png" | "image/webp",
   daten: string,
-): Promise<{ befund?: Befund; abgelehnt?: boolean }> {
+): Promise<{ befund?: Befund; abgelehnt?: boolean; beschaedigt?: boolean }> {
   const antwort = await client.messages.create({
     model: MODELL,
     max_tokens: 3000,
@@ -195,7 +188,11 @@ async function frageModell(
 
   try {
     const roh = JSON.parse(block.text) as { wert: boolean | string; begruendung?: unknown };
-    return { befund: { wert: roh.wert, begruendung: saeubere(repariereMojibake(String(roh.begruendung ?? ""))) } };
+    const text = String(roh.begruendung ?? "");
+    // Reihenfolge ist entscheidend: saeubere() ersetzt genau die Zeichen,
+    // an denen man die Beschaedigung erkennt. Erst pruefen, dann saeubern.
+    const beschaedigt = textIstBeschaedigt(text);
+    return { befund: { wert: roh.wert, begruendung: saeubere(text) }, beschaedigt };
   } catch {
     return {};
   }
@@ -243,9 +240,9 @@ export async function POST(anfrage: Request) {
     }
 
     // Ein zweiter Anlauf, wenn der Fliesstext verstuemmelt ankam.
-    if (ergebnis.befund && textIstBeschaedigt(ergebnis.befund.begruendung)) {
+    if (ergebnis.befund && ergebnis.beschaedigt) {
       const zweiter = await frageModell(client, aufgabe, medientyp, daten);
-      if (zweiter.befund && !textIstBeschaedigt(zweiter.befund.begruendung)) {
+      if (zweiter.befund && !zweiter.beschaedigt) {
         ergebnis = zweiter;
       } else if (zweiter.befund) {
         // Beide Male kaputt: Wert behalten, Text weglassen.
