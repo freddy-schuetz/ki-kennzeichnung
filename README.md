@@ -4,7 +4,8 @@ Kostenloses Werkzeug zur Kennzeichnungspflicht nach **Art. 50 KI-VO** (gilt seit
 Zielgruppe sind Laien: Wer herkommt, weiß typischerweise nicht, ob er „Anbieter" oder
 „Betreiber" ist — und muss es hier auch nicht wissen.
 
-**Live:** `ki-kennzeichnung.friedemann-schuetz.de` (Deploy steht noch aus)
+**Live:** https://ki-kennzeichnung.vercel.app
+**Geplante Adresse:** `ki-kennzeichnung.friedemann-schuetz.de` (in Vercel hinterlegt, wartet auf den DNS-Eintrag)
 
 | Teil | Was er tut |
 |---|---|
