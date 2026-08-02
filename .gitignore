@@ -13,3 +13,5 @@ scripts/.anreichern-cache.json
 # Abnahme-Artefakte (Bildschirmfotos, Testbilder, Ausgaben)
 .ui/
 .testbilder/
+
+.vercel
