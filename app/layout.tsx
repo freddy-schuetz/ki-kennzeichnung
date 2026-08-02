@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Source_Serif_4 } from "next/font/google";
 import Link from "next/link";
 import "./globals.css";
+import HinterDemTool from "@/components/HinterDemTool";
 import { RECHTSSTAND, REGELVERSION } from "@/lib/regelwerk";
 
 const display = Source_Serif_4({
@@ -51,7 +52,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
         <main className="flex-1">{children}</main>
 
-        <footer className="nicht-drucken mt-20 border-t border-linie bg-karte">
+        <HinterDemTool />
+
+        <footer className="nicht-drucken border-t border-linie bg-karte">
           <div className="mx-auto max-w-3xl px-5 py-10 text-sm leading-relaxed text-tinte-weich">
             <p className="font-medium text-tinte">Keine Rechtsberatung</p>
             <p className="mt-1.5 max-w-2xl">
